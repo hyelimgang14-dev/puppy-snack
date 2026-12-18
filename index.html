@@ -8,13 +8,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="간식 잡기" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" content="#fff0f4" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light only" />
+  <meta name="theme-color" content="#fff0f4" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#fff0f4" media="(prefers-color-scheme: dark)" />
   <title>강아지 간식 잡기</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
   <style>
     :root {
+      color-scheme: light only;
+      supported-color-schemes: light only;
+      forced-color-adjust: none;
       --plate-size: clamp(98px, 19.5vmin, 178px);
       --ink: #4a3525;
       --ink-soft: #7b5e47;
@@ -60,22 +66,105 @@
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
+      color-scheme: light only;
+      forced-color-adjust: none;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
       font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', ui-rounded, 'Hiragino Maru Gothic ProN', sans-serif;
-      color: var(--ink);
+      color: #4a3525;
+      background-color: #fff6f0;
       background: #fff6f0;
     }
 
     button {
       font-family: inherit;
+      color-scheme: light only;
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    img, svg, canvas {
+      color-scheme: light only;
+      forced-color-adjust: none;
     }
 
     img {
       -webkit-user-drag: none;
       user-drag: none;
       pointer-events: none;
+      mix-blend-mode: normal;
+    }
+
+    /* Guard against browser forced dark mode (e.g. Samsung Internet / Chromium Auto Dark) */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: light only;
+        --ink: #4a3525;
+        --ink-soft: #7b5e47;
+        --p1-bg-1: #fff0f4;
+        --p1-bg-2: #ffd6e2;
+        --p1-accent: #ff6b8b;
+        --p1-accent-dark: #d43f62;
+        --p1-accent-light: #ff9ab0;
+        --p2-bg-1: #eef9ff;
+        --p2-bg-2: #c9ebff;
+        --p2-accent: #3ea8f4;
+        --p2-accent-dark: #1d72b8;
+        --p2-accent-light: #7cc8ff;
+        --gold: #ffca28;
+        --gold-dark: #d99b00;
+      }
+      html, body {
+        background-color: #fff6f0 !important;
+        background: #fff6f0 !important;
+        color: #4a3525 !important;
+      }
+      .bg-half.top {
+        background-color: #fff0f4 !important;
+        background-image:
+          radial-gradient(rgba(255, 133, 162, 0.18) 18%, transparent 19%),
+          radial-gradient(rgba(255, 133, 162, 0.18) 18%, transparent 19%),
+          linear-gradient(0deg, #fff0f4 0%, #ffd6e2 100%) !important;
+      }
+      .bg-half.bottom {
+        background-color: #eef9ff !important;
+        background-image:
+          radial-gradient(rgba(86, 179, 245, 0.18) 18%, transparent 19%),
+          radial-gradient(rgba(86, 179, 245, 0.18) 18%, transparent 19%),
+          linear-gradient(180deg, #eef9ff 0%, #c9ebff 100%) !important;
+      }
+      .top .side-overlay { background: rgba(255, 238, 243, 0.9) !important; }
+      .bottom .side-overlay { background: rgba(232, 247, 255, 0.9) !important; }
+      .score-card, .rule-chip, .breed-btn, .diff-group, .result-score, .utility-btn, .parent-bubble, .reaction-pop.neutral {
+        background-color: #ffffff !important;
+        color: #4a3525 !important;
+      }
+      .rule-chip.golden-chip { background-color: #fff8d6 !important; }
+      .plate {
+        background: radial-gradient(circle at 38% 32%, #ffffff 0%, #fffaf0 60%, #f2e4cc 100%) !important;
+      }
+      .plate.golden-active {
+        background: radial-gradient(circle at 50% 50%, #fffde7 0%, #fff3b0 55%, #ffd54f 100%) !important;
+      }
+      .top .breed-btn.active {
+        background: linear-gradient(180deg, #fff5f8 0%, #ffc7d6 100%) !important;
+      }
+      .bottom .breed-btn.active {
+        background: linear-gradient(180deg, #f2faff 0%, #b3e0ff 100%) !important;
+      }
+      .action-btn {
+        background: linear-gradient(180deg, #ffe066 0%, #ffc107 100%) !important;
+        color: #4a3525 !important;
+      }
+      .top .grab-btn {
+        background: linear-gradient(180deg, #ff9ab0 0%, #ff6b8b 55%) !important;
+        color: #ffffff !important;
+      }
+      .bottom .grab-btn {
+        background: linear-gradient(180deg, #7cc8ff 0%, #3ea8f4 55%) !important;
+        color: #ffffff !important;
+      }
     }
 
     .game-root {
@@ -1938,13 +2027,14 @@
         <div class="rule-chip">🏆 <strong>${TARGET_SCORE}점 승리</strong></div>
       `;
 
-      /* ================= WEB AUDIO ENGINE (BGM + SFX) ================= */
+      /* ================= WEB AUDIO ENGINE (FRESH MARIMBA BGM + SFX) ================= */
       const Sound = (() => {
         let ctx = null;
         let masterBus = null;
         let bgmBus = null;
         let sfxBus = null;
         let bgmFilter = null;
+        let noiseBuf = null;
         let muted = false;
         let unlocked = false;
 
@@ -1954,33 +2044,69 @@
         let bgmNextTime = 0;
         let bgmBpm = 138;
 
+        // Notes in F Major (bright, sunny, fresh casual-game key)
         const N = {
-          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
-          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, Bb5: 932.33,
           C6: 1046.50, D6: 1174.66
         };
 
+        // 16 bars x 8 eighth-notes = 128 steps (A - A' - B - A'' form)
         const MELODY = [
-          N.E5, N.G5, N.C6, N.G5, N.A5, N.G5, N.E5, 0,
-          N.F5, N.A5, N.G5, N.E5, N.D5, 0,    N.G4, 0,
-          N.A5, 0,    N.G5, N.E5, N.F5, N.A5, N.C6, N.A5,
-          N.G5, N.E5, N.D5, N.E5, N.C5, 0,    0,    0,
-          N.F5, N.A5, N.C6, N.A5, N.G5, N.E5, N.C5, N.E5,
-          N.D5, N.F5, N.A5, N.G5, N.B5, N.G5, N.D5, 0,
-          N.C6, N.B5, N.A5, N.G5, N.E5, N.G5, N.A5, N.C6,
-          N.D6, N.C6, N.B5, N.G5, N.C6, 0,    0,    0
+          // Bar 1 (Fmaj7)
+          N.A4, N.C5, N.F5, N.E5, N.D5, N.C5, N.A4, 0,
+          // Bar 2 (C/E)
+          N.G4, N.C5, N.E5, N.G5, 0,    N.E5, N.C5, 0,
+          // Bar 3 (Dm7)
+          N.F5, 0,    N.D5, N.A4, N.C5, N.D5, N.F5, N.A5,
+          // Bar 4 (C)
+          N.G5, N.E5, N.C5, N.D5, N.E5, 0,    0,    0,
+          // Bar 5 (Bb)
+          N.D5, N.F5, N.Bb5, N.A5, N.G5, N.F5, N.D5, 0,
+          // Bar 6 (F/A)
+          N.C5, N.F5, N.A5, N.G5, N.F5, 0,    N.C5, 0,
+          // Bar 7 (Gm7)
+          N.D5, N.G5, N.Bb5, N.A5, N.G5, N.F5, N.E5, N.D5,
+          // Bar 8 (C7)
+          N.C5, 0,    N.E5, N.G5, N.C6, 0,    0,    0,
+          // Bar 9 (Dm7)
+          N.A5, 0,    N.F5, N.A5, N.G5, N.F5, N.D5, 0,
+          // Bar 10 (Am7)
+          N.G5, 0,    N.E5, N.G5, N.F5, N.E5, N.C5, 0,
+          // Bar 11 (Bb)
+          N.D5, N.F5, N.A5, 0,    N.Bb5, N.A5, N.G5, N.F5,
+          // Bar 12 (C7)
+          N.G5, N.A5, N.G5, N.F5, N.E5, 0,    N.C5, N.E5,
+          // Bar 13 (F)
+          N.F5, N.A5, N.C6, N.A5, N.F5, 0,    N.C5, 0,
+          // Bar 14 (Dm7)
+          N.D5, N.F5, N.A5, N.F5, N.D5, 0,    N.A4, 0,
+          // Bar 15 (Gm7 -> C7)
+          N.Bb4, N.D5, N.G5, N.F5, N.E5, N.G5, N.Bb5, N.A5,
+          // Bar 16 (F)
+          N.F5, 0,    N.A5, 0,    N.F5, 0,    0,    0
         ];
 
-        const BASS = [
-          N.C3, 0, N.G3, 0, N.C3, 0, N.G3, 0,
-          N.F3, 0, N.C3, 0, N.G3, 0, N.D3, 0,
-          N.A3, 0, N.E3, 0, N.F3, 0, N.C3, 0,
-          N.G3, 0, N.G3, 0, N.C3, 0, N.G3, 0,
-          N.F3, 0, N.C4, 0, N.C3, 0, N.G3, 0,
-          N.D3, 0, N.A3, 0, N.G3, 0, N.D3, 0,
-          N.C3, 0, N.G3, 0, N.A3, 0, N.E3, 0,
-          N.G3, 0, N.B3, 0, N.C3, 0, N.G3, 0
+        // Light chord voicings & root/fifth bass per half-bar (32 entries = 16 bars x 2)
+        const CHORDS = {
+          Fmaj7: { bass: [N.F3, N.C4], notes: [N.A4, N.C5, N.E5] },
+          F:     { bass: [N.F3, N.C4], notes: [N.A4, N.C5, N.F5] },
+          CE:    { bass: [N.E3, N.C4], notes: [N.G4, N.C5, N.E5] },
+          C:     { bass: [N.C3, N.G3], notes: [N.G4, N.C5, N.E5] },
+          C7:    { bass: [N.C3, N.G3], notes: [N.G4, N.Bb4, N.E5] },
+          Dm7:   { bass: [N.D3, N.A3], notes: [N.F4, N.A4, N.C5] },
+          Am7:   { bass: [N.A3, N.E4], notes: [N.C4, N.E4, N.G4] },
+          Bb:    { bass: [N.Bb3, N.F3], notes: [N.F4, N.Bb4, N.D5] },
+          FA:    { bass: [N.A3, N.F3], notes: [N.F4, N.A4, N.C5] },
+          Gm7:   { bass: [N.G3, N.D4], notes: [N.G4, N.Bb4, N.D5] }
+        };
+
+        const PROG = [
+          'Fmaj7', 'Fmaj7', 'CE', 'CE', 'Dm7', 'Dm7', 'C', 'C',
+          'Bb', 'Bb', 'FA', 'FA', 'Gm7', 'Gm7', 'C7', 'C7',
+          'Dm7', 'Dm7', 'Am7', 'Am7', 'Bb', 'Bb', 'C7', 'C7',
+          'F', 'F', 'Dm7', 'Dm7', 'Gm7', 'C7', 'F', 'F'
         ];
 
         function init() {
@@ -1993,17 +2119,26 @@
             masterBus.gain.value = muted ? 0 : 1;
             masterBus.connect(ctx.destination);
 
+            // Warm bright filter so marimba, ukulele, and shaker sparkle gently
             bgmFilter = ctx.createBiquadFilter();
             bgmFilter.type = 'lowpass';
-            bgmFilter.frequency.value = 1750;
+            bgmFilter.frequency.value = 4800;
             bgmBus = ctx.createGain();
-            bgmBus.gain.value = 0.10;
+            bgmBus.gain.value = 0.20;
             bgmBus.connect(bgmFilter);
             bgmFilter.connect(masterBus);
 
             sfxBus = ctx.createGain();
-            sfxBus.gain.value = 0.42;
+            sfxBus.gain.value = 0.48;
             sfxBus.connect(masterBus);
+
+            // Short white-noise buffer for soft shaker percussion
+            const len = Math.floor(ctx.sampleRate * 0.045);
+            noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            }
           }
           if (ctx.state === 'suspended') {
             ctx.resume().catch(() => {});
@@ -2042,52 +2177,159 @@
           osc.stop(now + duration + 0.02);
         }
 
-        function scheduleBgmNote(stepIdx, time, stepDur) {
-          if (!ctx || !bgmBus || muted) return;
-          const lead = MELODY[stepIdx];
-          if (lead > 0) {
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(lead, time);
-            g.gain.setValueAtTime(0.0001, time);
-            g.gain.linearRampToValueAtTime(0.28, time + 0.012);
-            g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 0.88);
-            osc.connect(g);
-            g.connect(bgmBus);
-            osc.start(time);
-            osc.stop(time + stepDur);
-          }
+        // Clear marimba/xylophone lead (warm sine + crisp wooden overtone click)
+        function playMarimba(freq, time, dur, accent = 1) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(0.42 * accent, time + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + Math.min(0.46, dur * 1.45));
+          osc.connect(g);
+          g.connect(bgmBus);
+          osc.start(time);
+          osc.stop(time + Math.min(0.48, dur * 1.5));
 
-          const bass = BASS[stepIdx];
-          if (bass > 0) {
+          // Bright fast-decay wooden mallet overtone
+          const over = ctx.createOscillator();
+          const og = ctx.createGain();
+          over.type = 'triangle';
+          over.frequency.setValueAtTime(freq * 4, time);
+          og.gain.setValueAtTime(0.0001, time);
+          og.gain.linearRampToValueAtTime(0.09 * accent, time + 0.003);
+          og.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
+          over.connect(og);
+          og.connect(bgmBus);
+          over.start(time);
+          over.stop(time + 0.055);
+        }
+
+        // Soft strummed ukulele chord pluck on off-beats
+        function playUkulele(notes, time) {
+          notes.forEach((f, idx) => {
+            const t = time + idx * 0.011;
             const osc = ctx.createOscillator();
             const g = ctx.createGain();
             osc.type = 'triangle';
-            osc.frequency.setValueAtTime(bass, time);
-            g.gain.setValueAtTime(0.0001, time);
-            g.gain.linearRampToValueAtTime(0.55, time + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.0001, time + stepDur * 1.35);
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.10, t + 0.007);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
             osc.connect(g);
             g.connect(bgmBus);
-            osc.start(time);
-            osc.stop(time + stepDur * 1.45);
+            osc.start(t);
+            osc.stop(t + 0.18);
+          });
+        }
+
+        // Warm plump pizzicato bass
+        function playBass(freq, time, dur) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(0.36, time + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + Math.min(0.28, dur * 1.4));
+          osc.connect(g);
+          g.connect(bgmBus);
+          osc.start(time);
+          osc.stop(time + Math.min(0.3, dur * 1.45));
+        }
+
+        // Light crystalline glockenspiel sparkle on phrase starts
+        function playBell(freq, time) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * 2, time);
+          g.gain.setValueAtTime(0.0001, time);
+          g.gain.linearRampToValueAtTime(0.075, time + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, time + 0.36);
+          osc.connect(g);
+          g.connect(bgmBus);
+          osc.start(time);
+          osc.stop(time + 0.38);
+        }
+
+        // Soft bouncy woodblock + airy shaker
+        function playPerc(stepInBar, time) {
+          if (stepInBar === 0 || stepInBar === 4) {
+            const kick = ctx.createOscillator();
+            const kg = ctx.createGain();
+            kick.type = 'sine';
+            kick.frequency.setValueAtTime(140, time);
+            kick.frequency.exponentialRampToValueAtTime(56, time + 0.07);
+            kg.gain.setValueAtTime(0.0001, time);
+            kg.gain.linearRampToValueAtTime(0.16, time + 0.004);
+            kg.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+            kick.connect(kg);
+            kg.connect(bgmBus);
+            kick.start(time);
+            kick.stop(time + 0.09);
           }
 
-          if (stepIdx % 2 === 1) {
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(1400, time);
-            osc.frequency.exponentialRampToValueAtTime(700, time + 0.025);
-            g.gain.setValueAtTime(0.0001, time);
-            g.gain.linearRampToValueAtTime(0.14, time + 0.004);
-            g.gain.exponentialRampToValueAtTime(0.0001, time + 0.028);
-            osc.connect(g);
-            g.connect(bgmBus);
-            osc.start(time);
-            osc.stop(time + 0.032);
+          if (stepInBar === 2 || stepInBar === 6) {
+            const wb = ctx.createOscillator();
+            const wg = ctx.createGain();
+            wb.type = 'sine';
+            const pitch = stepInBar === 2 ? 880 : 1020;
+            wb.frequency.setValueAtTime(pitch, time);
+            wb.frequency.exponentialRampToValueAtTime(pitch * 0.76, time + 0.026);
+            wg.gain.setValueAtTime(0.0001, time);
+            wg.gain.linearRampToValueAtTime(0.095, time + 0.002);
+            wg.gain.exponentialRampToValueAtTime(0.0001, time + 0.032);
+            wb.connect(wg);
+            wg.connect(bgmBus);
+            wb.start(time);
+            wb.stop(time + 0.038);
           }
+
+          if (noiseBuf) {
+            const src = ctx.createBufferSource();
+            src.buffer = noiseBuf;
+            const hp = ctx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 5800;
+            const sg = ctx.createGain();
+            sg.gain.value = stepInBar % 2 === 1 ? 0.08 : 0.03;
+            src.connect(hp);
+            hp.connect(sg);
+            sg.connect(bgmBus);
+            src.start(time);
+          }
+        }
+
+        function scheduleBgmNote(stepIdx, time, stepDur) {
+          if (!ctx || !bgmBus || muted) return;
+          const stepInBar = stepIdx % 8;
+          const halfBar = Math.floor(stepIdx / 4);
+          const chord = CHORDS[PROG[halfBar]];
+
+          const lead = MELODY[stepIdx];
+          if (lead > 0) {
+            const accent = (stepInBar === 0 || stepInBar === 4) ? 1.12 : 0.94;
+            playMarimba(lead, time, stepDur, accent);
+            // Sparkle bell on bright phrase starts (bars 1, 5, 9, 13)
+            if (stepInBar === 0 && (stepIdx % 32 === 0)) {
+              playBell(lead, time);
+            }
+          }
+
+          // Bouncy bass on beats 1 and 3
+          if (stepInBar === 0) {
+            playBass(chord.bass[0], time, stepDur);
+          } else if (stepInBar === 4) {
+            playBass(chord.bass[1], time, stepDur);
+          }
+
+          // Light ukulele strum on off-beats (&1, &2, &3, &4)
+          if (stepInBar === 1 || stepInBar === 3 || stepInBar === 5 || stepInBar === 7) {
+            playUkulele(chord.notes, time);
+          }
+
+          playPerc(stepInBar, time);
         }
 
         function bgmTick() {
@@ -2121,6 +2363,10 @@
             const c = init();
             if (!c) return;
             if (typeof bpm === 'number') bgmBpm = bpm;
+            if (bgmBus) {
+              bgmBus.gain.cancelScheduledValues(c.currentTime);
+              bgmBus.gain.setValueAtTime(0.20, c.currentTime);
+            }
             if (bgmPlaying) return;
             bgmPlaying = true;
             bgmStep = 0;
@@ -2133,6 +2379,10 @@
             if (bgmTimer) {
               clearInterval(bgmTimer);
               bgmTimer = null;
+            }
+            if (bgmBus && ctx) {
+              bgmBus.gain.cancelScheduledValues(ctx.currentTime);
+              bgmBus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02);
             }
           },
           toggleMute() {
@@ -2600,18 +2850,31 @@
         Sound.stopBgm();
         Confetti.stop();
         clearItemGraphic();
+        Array.from(els.itemSlot.children).forEach(ch => {
+          if (ch !== els.itemShadow) ch.remove();
+        });
+        els.plate.classList.remove('flash-good', 'flash-bad', 'golden-active');
+        els.goldenRays.classList.remove('active');
+        els.itemPuff.classList.remove('burst');
         if (document.activeElement && document.activeElement.blur) {
           document.activeElement.blur();
         }
         state.phase = 'title';
-        els.root.classList.add('is-title');
-        if (typeof ParentsAI !== 'undefined') ParentsAI.reset();
         state.scores = { p1: 0, p2: 0 };
         state.combo = { p1: 0, p2: 0 };
+        state.badStreak = 0;
+        state.goodStreak = 0;
+        state.isFirstSpawn = true;
+        state.cooldownUntil = { p1: 0, p2: 0 };
+        state.currentItem = null;
+        els.root.classList.add('is-title');
         els.waitDots.classList.add('hidden');
         syncDifficultyUI();
+        syncBreedUI('p1');
+        syncBreedUI('p2');
         updateScoresUI();
         updateComboUI();
+        updateBgmTempo();
 
         const deco = document.createElement('div');
         deco.className = 'item-graphic wobble';
@@ -2621,11 +2884,29 @@
         els.itemShadow.classList.add('visible');
 
         ['p1', 'p2'].forEach(pid => {
+          const p = els.players[pid];
+          if (state.cooldownTimers[pid]) {
+            clearTimeout(state.cooldownTimers[pid]);
+            state.cooldownTimers[pid] = null;
+          }
+          if (typeof activeInputs !== 'undefined') {
+            activeInputs[pid].clear();
+            p.btn.classList.remove('pressed');
+          }
           setTeamMood(pid, null, null);
-          els.players[pid].title.classList.remove('hidden');
-          els.players[pid].result.classList.add('hidden');
-          els.players[pid].btn.classList.remove('cooldown');
+          p.zone.classList.remove('shake');
+          p.flash.className = 'zone-flash';
+          p.react.className = 'reaction-pop';
+          p.react.textContent = '';
+          p.count.classList.remove('show');
+          p.count.textContent = '';
+          p.stage.querySelectorAll('.sparkle').forEach(sp => sp.remove());
+          p.title.classList.remove('hidden');
+          p.result.classList.add('hidden');
+          p.btn.classList.remove('cooldown');
         });
+
+        if (typeof ParentsAI !== 'undefined') ParentsAI.reset();
       }
 
       function startGame() {
@@ -3026,7 +3307,9 @@
             startGame();
           } else if (state.phase === 'gameover' && performance.now() - state.gameoverAt > GAMEOVER_GUARD_MS) {
             e.preventDefault();
-            startGame();
+            Sound.unlock();
+            Sound.click();
+            showTitle();
           }
         }
       });
@@ -3063,7 +3346,9 @@
       document.querySelectorAll('.restart-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           if (performance.now() - state.gameoverAt < GAMEOVER_GUARD_MS) return;
-          startGame();
+          Sound.unlock();
+          Sound.click();
+          showTitle();
         });
       });
 
@@ -3353,10 +3638,20 @@
         }
 
         function reset() {
+          if (layer) {
+            layer.querySelectorAll('.parent-particle').forEach(el => el.remove());
+          }
           agents.forEach((a, i) => {
             a.celebrateUntil = 0;
+            a.el.classList.remove('cheering');
+            a.body.dataset.anim = '';
+            a.body.classList.remove('win-hop', 'celebrate', 'hopping', 'jogging');
             a.bubble.classList.remove('show');
-            if (a.bubbleTimer) clearTimeout(a.bubbleTimer);
+            a.bubble.textContent = '';
+            if (a.bubbleTimer) {
+              clearTimeout(a.bubbleTimer);
+              a.bubbleTimer = null;
+            }
             a.nextBubbleAt = performance.now() + 2800 + i * 1700;
             chooseTarget(a);
           });
